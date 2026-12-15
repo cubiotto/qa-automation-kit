@@ -1,0 +1,102 @@
+#if QA_AUTOMATION
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace QA.Automation.__GAME__
+{
+    /// Named starting states (qa-onboard stage S5). A test asks for them by id; Apply puts the game there.
+    /// TODO S5: "level_<N>" needs the game's own way to set the level (Dino Doku: DinoFixtures.SetLevel). Until it is
+    /// written, a test that needs a level is skipped with the reason. Check which value the game writes when a tutorial
+    /// is done: this file assumes 1 = done.
+    public sealed class __GAME__Fixtures : IStateFixtures
+    {
+        const string Module = "fixture";
+        // the tutorial flags: the game map's prefs whose key starts with "tut."
+        static readonly string[] TutorialKeys = __GAME__GameMap.Prefs
+            .Where(p => p.Key.StartsWith("tut.", StringComparison.Ordinal) && p.Kind == "int").Select(p => p.Value).ToArray();
+
+        public IReadOnlyList<string> Ids { get; } = new[] { "level_<N>", "tutorials_done", "tutorials_fresh" };
+        public FixtureTiming TimingOf(string id) => FixtureTiming.InSession;
+
+        /// A test case's start state as fixtures. "level_N_first_play" keeps the level Home is on.
+        public string ForStartState(string startState, int currentLevel)
+        {
+            var level = Math.Max(1, currentLevel);
+            switch ((startState ?? "").Trim())
+            {
+                case "level_N_first_play": return $"level_{level};tutorials_done";
+                case "fresh_install": return "level_1;tutorials_fresh";
+                default: return null;
+            }
+        }
+
+        public IEnumerator Apply(QAContext ctx, string id)
+        {
+            yield return __GAME__Adapter.Instance.GoHome(ctx);
+            if (id == "tutorials_done") SetTutorials(1);
+            else if (id == "tutorials_fresh") SetTutorials(0);
+            else if (id != null && id.StartsWith("level_", StringComparison.Ordinal))
+                throw new QASkipException($"fixture {id}: setting the level is not written yet for __GAME__ (qa-onboard S5)");
+            else throw new ArgumentException($"unknown fixture '{id}' (known: {string.Join(", ", Ids)})");
+        }
+
+        static void SetTutorials(int done)
+        {
+            foreach (var k in TutorialKeys) PlayerPrefs.SetInt(k, done);
+            PlayerPrefs.Save();
+            QALog.Info(Module, $"tutorial flags {(done == 1 ? "done" : "fresh")}: {TutorialKeys.Length} key(s)");
+        }
+    }
+
+    /// The device's own save, captured before fixtures and put back after the run. PlayerPrefs values are copied as they
+    /// are (an encrypted save stays encrypted); the snapshot is never logged or reported.
+    /// TODO S5: per-level keys (prefs with "perLevel": true) need the level count, as in Dino Doku's StringKeys; a save the
+    /// game keeps in a file instead of PlayerPrefs needs its own copy here; after Restore the game must read its save again.
+    public sealed class __GAME__StateSnapshot : IStateSnapshot
+    {
+        const string Module = "state";
+
+        // fixed JSON names: Assembly-CSharp may be renamed differently in every obfuscated build
+        sealed class Data
+        {
+            [Newtonsoft.Json.JsonProperty("strings")] public Dictionary<string, string> strings = new Dictionary<string, string>();
+            [Newtonsoft.Json.JsonProperty("ints")] public Dictionary<string, int> ints = new Dictionary<string, int>();
+            [Newtonsoft.Json.JsonProperty("absent")] public List<string> absent = new List<string>();
+            [Newtonsoft.Json.JsonIgnore] public bool Empty => strings.Count + ints.Count + absent.Count == 0;
+        }
+
+        static IEnumerable<string> StringKeys() => __GAME__GameMap.Prefs.Where(p => p.Kind == "string" && !p.PerLevel).Select(p => p.Value);
+        static IEnumerable<string> IntKeys() => __GAME__GameMap.Prefs.Where(p => p.Kind == "int" && !p.PerLevel).Select(p => p.Value);
+
+        public string Capture()
+        {
+            var d = new Data();
+            foreach (var k in StringKeys()) { if (PlayerPrefs.HasKey(k)) d.strings[k] = PlayerPrefs.GetString(k); else d.absent.Add(k); }
+            foreach (var k in IntKeys()) { if (PlayerPrefs.HasKey(k)) d.ints[k] = PlayerPrefs.GetInt(k); else d.absent.Add(k); }
+            return Newtonsoft.Json.JsonConvert.SerializeObject(d);
+        }
+
+        public string Describe(string data)
+        {
+            var d = Newtonsoft.Json.JsonConvert.DeserializeObject<Data>(data);
+            return d == null ? "(unreadable)" : $"{d.strings.Count} text key(s), {d.ints.Count} flag(s), {d.absent.Count} absent";
+        }
+
+        public IEnumerator Restore(QAContext ctx, string data)
+        {
+            var d = Newtonsoft.Json.JsonConvert.DeserializeObject<Data>(data);
+            // a snapshot lists every key, present or absent: empty means this build can't read it, so keep the file
+            if (d == null || d.Empty) throw new InvalidOperationException("the saved snapshot can't be read by this build (written by another build?): kept, nothing restored");
+            yield return __GAME__Adapter.Instance.GoHome(ctx);
+            foreach (var kv in d.strings) PlayerPrefs.SetString(kv.Key, kv.Value);
+            foreach (var kv in d.ints) PlayerPrefs.SetInt(kv.Key, kv.Value);
+            foreach (var k in d.absent) PlayerPrefs.DeleteKey(k);
+            PlayerPrefs.Save();
+            QALog.Info(Module, "restored: " + __GAME__Adapter.Instance.Driver.Snapshot());
+        }
+    }
+}
+#endif

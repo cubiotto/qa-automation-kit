@@ -1,0 +1,3 @@
+No. #,Event Name,Event Description,Event Params,Event Param Description,Required,Data Type,Param Possible Value,Expected Rule,Condition,Source
+1,game_start,example row - replace (or use the studio tracking-plan sheet directly),level_id,which level do users start?,TRUE,string,"1, 2, 3...",regex:^[0-9]+$,,tracking plan v1
+,,,attempts,starts of this level so far,TRUE,integer,"1,2,3...",,,tracking plan v1

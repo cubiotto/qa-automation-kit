@@ -1,0 +1,7 @@
+Setting,Value,What it does
+levelsFrom,,Every level: the first level a run plays (empty = the first of your Levels list)
+levelsTo,,Every level: the last level a run plays (empty = the last of your Levels list)
+awaySec,,Seconds the app stays away when a test leaves it (empty = 5)
+levelOpenSec,,Seconds to wait for a level to open (empty = 15)
+winPopupSec,,Seconds to wait for the win popup (empty = 15)
+stepEventSec,,Seconds to wait for the event a step expects (empty = 15)

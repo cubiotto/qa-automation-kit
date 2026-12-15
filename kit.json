@@ -1,0 +1,6 @@
+{
+  "schema": "qa-kit/1.0",
+  "name": "QA Automation Kit",
+  "version": "0.2.0",
+  "comment": "The kit: the QA Tool and its scripts (tools), the generic automation code installed into each game as Assets/_Automation/Kit (unity), templates for a new game, and the testers' docs. Each game keeps its own test data in its own repo (Assets/_Automation/<Game>, Automation/). The kit never edits a game's own code."
+}

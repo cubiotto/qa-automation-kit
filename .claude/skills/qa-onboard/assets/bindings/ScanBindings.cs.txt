@@ -1,0 +1,81 @@
+#if QA_AUTOMATION
+using System.Collections.Generic;
+
+namespace QA.Automation.UnitTests.Scanner
+{
+    /// What the Code Scanner knows about __GAME__ (qa-onboard stage S2; filled in S3 and S4). Only names and places from
+    /// the frozen game code: no expected value lives here, those come from the tester's sheets.
+    /// Copy to Assets/_Automation/__GAME__/UnitTests/Editor/Scanner/__GAME__ScanBindings.cs and replace __GAME__ with the
+    /// game id. Every member must answer and never throw: an empty list or null means "not bound yet", and the checks say so.
+    /// The worked example is games\DinoDoku in the kit (DinoDokuScanBindings.cs).
+    public sealed class __GAME__ScanBindings : IScanBindings
+    {
+        // the folder name under Automation/Projects (any case): the code checks find the game map and the specs by it
+        public string Game => "__GAME__";
+
+        // TODO S2: the game's own code and prefab folders (Get-GameFacts shows where the scripts are). Leave out Plugins,
+        // third-party SDKs and Assets/_Automation: the scan describes the game, not its libraries.
+        public IReadOnlyList<string> SourceRoots { get; } = new[] { "Assets/__GAME__" };
+        public IReadOnlyList<string> PrefabRoots { get; } = new[] { "Assets/__GAME__" };
+
+        // the scan describes the shipped Android game: no Editor, cheat or QA code
+        public IReadOnlyList<string> DefinesDropped { get; } = new[] { "QA_AUTOMATION", "CHEAT", "UNITY_INCLUDE_TESTS", "DEVELOPMENT_BUILD", "DEBUG", "TRACE", "ENABLE_PROFILER", "UNITY_ASSERTIONS" };
+        public IReadOnlyList<string> DefinesAdded { get; } = new[] { "UNITY_ANDROID" };
+
+        // The analytics calls that send an event: method name -> which argument is the event name, which the parameters.
+        // These four are the Athena GameOps API the studio's games share. TODO S2: compare them with the tracking call names
+        // Get-GameFacts prints, and add the game's own wrappers if it sends through another SDK (references/kit-gaps.md#other-sdk).
+        public IReadOnlyDictionary<string, SinkBinding> Sinks { get; } = new Dictionary<string, SinkBinding>
+        {
+            ["TrackEventWithParameters"] = new SinkBinding { NameArg = 0, ParamsArg = 1 },
+            ["TrackEvent"] = new SinkBinding { NameArg = 0, ExcludeReceivers = new[] { "Adjust" } },   // Adjust.TrackEvent is the Adjust SDK
+            ["TrackEventNoParam"] = new SinkBinding { NameArg = 0 },
+            ["TrackUAEvent"] = new SinkBinding { NameArg = 0 },
+        };
+
+        // the names the game's code uses for the current level (the scanner puts the level under test there)
+        public IReadOnlyCollection<string> LevelNames { get; } = new[] { "level", "Level" };
+        // TODO S4: the number of levels the game ships (the unlock checks look at levels 1 to MaxLevel)
+        public int MaxLevel => 0;
+
+        // TODO S4: one entry per feature in the tester's unlock sheet: the constant, the file with the condition, its polarity.
+        // Dino Doku: ["booster.hint"] = new UnlockBinding { Constant = "GameConfigs.LEVEL_UNLOCK_HINT_BOOSTER",
+        //   Polarity = UnlockPolarity.Locked, File = "GameplayUI.cs", LabelMember = "_txtLvUnlockHint.text",
+        //   TutorialFile = "TutorialManager.cs", TutorialPrefKey = "PlayerPrefsVar.TutBoosterHint" },
+        static readonly Dictionary<string, UnlockBinding> s_unlocks = new Dictionary<string, UnlockBinding>();
+        public UnlockBinding Unlock(string feature) => feature != null && s_unlocks.TryGetValue(feature, out var b) ? b : null;
+
+        // TODO S4: screens a sheet row says must be reachable: popup id -> its prefab and what opens it
+        static readonly Dictionary<string, EntryBinding> s_entries = new Dictionary<string, EntryBinding>();
+        public EntryBinding EntryPoint(string screen) => screen != null && s_entries.TryGetValue(screen, out var b) ? b : null;
+
+        // TODO S4: scenario actions ("level.win", "app.unfocus"...) -> the game methods their tracking paths start from.
+        // null means "any path": a scenario is judged on every call site of its event until this is filled.
+        static readonly Dictionary<string, string[]> s_actions = new Dictionary<string, string[]>();
+        public IReadOnlyList<string> ActionOrigins(string action)
+        {
+            var a = (action ?? "").Split(' ')[0];
+            return s_actions.TryGetValue(a, out var o) ? o : null;
+        }
+
+        // TODO S4: the save class whose members are the game's flags (Get-GameFacts lists the save types), or null
+        public string FlagOwner => null;
+        // TODO S4: the files whose code decides whether an ad shows
+        public IReadOnlyList<string> AdsGateFiles { get; } = new string[0];
+
+        // The IAP catalog (Athena JSON bundles), the level files (lvN.csv) and the chapter files, project-relative. Empty
+        // means the game has none or they are not bound yet: nothing is read. The level reader knows Dino Doku's format
+        // only (references/kit-gaps.md#levels-format).
+        public string IapCatalog => "";
+        public string LevelsFolder => "";
+        public string ChaptersFolder => "";
+
+        // Proven bugs come from the game map's knownBugs (generated). Before S3 there is no generated map: keep null. After:
+        // => expectationId != null && QA.Automation.__GAME__.__GAME__GameMap.KnownBugs.TryGetValue(expectationId, out var f) ? f : null;
+        public string KnownIssue(string expectationId) => null;
+
+        // TODO S4: template code the game never runs (files or folders): its events are listed as "never sent: unused code"
+        public IReadOnlyList<string> UnusedCode { get; } = new string[0];
+    }
+}
+#endif

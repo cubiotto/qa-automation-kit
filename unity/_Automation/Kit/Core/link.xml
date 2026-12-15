@@ -1,0 +1,7 @@
+<linker>
+    <!-- QA automation (RULES R5, SIGNATURE_INDEX section 1). Only compiled into automation builds: the
+         QA.Automation.Core assembly doesn't exist without QA_AUTOMATION, so this preserves nothing in plain builds. -->
+    <assembly fullname="QA.Automation.Core" preserve="all" />
+    <!-- Specs are parsed with Newtonsoft into Core DTOs; keep its reflection-based converters. -->
+    <assembly fullname="Newtonsoft.Json" preserve="all" />
+</linker>

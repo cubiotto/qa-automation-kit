@@ -1,0 +1,4 @@
+Outcome,Notice,Flags,Events,Source,Note
+success,"Purchased!",HasBoughtRemoveAds: =True,bi_business_event,the purchase handler,
+failed,"Purchase failed",HasBoughtRemoveAds: =False,,the purchase handler,
+restored,"Purchase restored",HasBoughtRemoveAds: =True,,the restore handler,

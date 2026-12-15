@@ -1,0 +1,2 @@
+Product ID,Type,Payout,Title,Price Rule,Source
+com.example.removeads,NonConsumable,RemoveAds,Remove Ads,regex:.+,store catalog / the game's IAP config file

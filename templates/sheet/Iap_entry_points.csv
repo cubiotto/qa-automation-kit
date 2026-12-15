@@ -1,0 +1,2 @@
+Screen,Path,Product,Reachable By Player,Source,Note
+popup.remove_ads,Panel/BuyBtn,com.example.removeads,yes,the popup's script or prefab,where a player can buy it

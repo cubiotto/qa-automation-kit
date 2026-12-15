@@ -1,0 +1,45 @@
+#if QA_AUTOMATION
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace QA.Automation.__GAME__
+{
+    /// The game map's screen ids, found by each screen's controller type (compile-time references survive obfuscation).
+    /// TODO S5: this generic version calls a screen open when its controller is active and enabled, and puts popups and
+    /// overlays above screens. If the game has a UI manager that knows the top screen (Get-GameFacts lists the UI managers),
+    /// ask it instead: Dino Doku asks UIManager.IsVisibleOnTop (games\DinoDoku, DinoScreenMap.cs).
+    public sealed class __GAME__ScreenMap : IScreenMap
+    {
+        public IReadOnlyList<string> KnownScreens { get; } = __GAME__GameMap.Screens.Select(s => s.Id).ToList();
+
+        /// The open controller of a screen type, or null.
+        public static Behaviour Open(Type t)
+        {
+            if (t == null) return null;
+            foreach (var o in UnityEngine.Object.FindObjectsByType(t, FindObjectsSortMode.None))
+                if (o is Behaviour b && b != null && b.isActiveAndEnabled) return b;
+            return null;
+        }
+
+        static List<string> OpenIds() => __GAME__GameMap.Screens.Where(s => Open(s.Type) != null).Select(s => s.Id).ToList();
+
+        public string CurrentScreen()
+        {
+            var open = OpenIds();
+            if (open.Count == 0) return null;
+            // a popup or an overlay covers the screen under it; with several open, the last in the game map wins
+            return open.LastOrDefault(id => !id.StartsWith("screen.", StringComparison.Ordinal)) ?? open.Last();
+        }
+
+        public bool IsVisible(string screenId) => Open(__GAME__GameMap.TypeOf(screenId)) != null;
+
+        public string Describe()
+        {
+            var open = OpenIds();
+            return $"{CurrentScreen() ?? "(none)"} on top; open: {(open.Count == 0 ? "none" : string.Join(", ", open))}";
+        }
+    }
+}
+#endif

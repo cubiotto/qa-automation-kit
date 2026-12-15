@@ -1,0 +1,3 @@
+Feature,Unlock Level,Until Level,Before,After,Locked Label,Tutorial,Source,Note
+booster.example,3,,locked,usable,LEVEL 3,tut.booster_example,GDD section x,example row - replace with your features
+guide.example,2,5,hidden,shown,,,GDD section y,example: shown on levels 2 to 5 only

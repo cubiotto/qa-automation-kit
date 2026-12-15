@@ -1,0 +1,61 @@
+#if QA_AUTOMATION
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace QA.Automation.__GAME__
+{
+    /// Presses the game map's buttons (qa-onboard stage S5). L-INPUT taps the button's GameObject the way a finger does;
+    /// L-API calls the screen's public method instead, for a button an overlay covers.
+    /// TODO S6: actions that are not buttons (a board cell, a swipe, a drag) go in Do before the button lookup, as Dino
+    /// Doku's "gameplay.reveal" (games\DinoDoku, DinoGameDriver.cs).
+    public sealed class __GAME__GameDriver : IGameDriver
+    {
+        const string Module = "driver";
+
+        public IReadOnlyList<string> Actions { get; } = __GAME__GameMap.Actions.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
+
+        public IEnumerator Do(QAContext ctx, string actionId, ActionArgs args = null, InputLevel level = InputLevel.LInput)
+        {
+            if (!__GAME__GameMap.Actions.TryGetValue(actionId ?? "", out var a))
+                throw new NotSupportedException($"unknown action '{actionId}' (known: {string.Join(", ", Actions)})");
+            yield return Press(actionId, a.Screen, a.Path, a.Api, level);
+        }
+
+        // generic over the screens' base class (the game map's uiController), so this file compiles for any game
+        static IEnumerator Press<TUi>(string actionId, Type screen, string path, Action<TUi> api, InputLevel level) where TUi : class
+        {
+            var controller = __GAME__ScreenMap.Open(screen);
+            if (controller == null) throw new InvalidOperationException($"{actionId}: screen {screen?.Name} is not open");
+            if (level == InputLevel.LApi)
+            {
+                if (api == null) throw new QASkipException($"{actionId}: the game map gives no method to call at L-API");
+                QALog.Info(Module, $"{actionId} [L-API] {screen.Name}");
+                api(controller as TUi);
+                yield return null;
+                yield break;
+            }
+            if (string.IsNullOrEmpty(path)) throw new QASkipException($"{actionId}: the game map gives no button path to tap");
+            var button = controller.transform.Find(path);
+            if (button == null) throw new InvalidOperationException($"{actionId}: no '{path}' under {QAUIInput.PathOf(controller.gameObject)}");
+            QAUIInput.Install();
+            yield return QAUIInput.Instance.Tap(button.gameObject, actionId);
+            yield return null;   // let the click handler run
+        }
+
+        /// The game map's state values, read by compile-time reference (null while the game is not up).
+        public GameSnapshot Snapshot()
+        {
+            var s = new GameSnapshot();
+            s["screen"] = __GAME__Adapter.Instance.Screens.CurrentScreen();
+            foreach (var st in __GAME__GameMap.State)
+            {
+                try { s[st.Key] = st.Get(); }
+                catch (Exception) { s[st.Key] = null; }
+            }
+            return s;
+        }
+    }
+}
+#endif

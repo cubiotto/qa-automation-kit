@@ -1,0 +1,43 @@
+#if QA_AUTOMATION
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace QA.Automation.__GAME__
+{
+    /// Where the QA button joins the game's Cheat Panel (qa-onboard stage S5), from the game map's cheatPanel section: the
+    /// panel's type (it needs a static Instance), the layout group's path under it, and a button row to copy the look from.
+    /// GameObject names usually survive obfuscation; type and member names do not, so the type is a compile-time reference.
+    public sealed class __GAME__CheatPanelLocator : ICheatPanelLocator
+    {
+        public Transform FindContentRoot()
+        {
+            var cheat = __GAME__GameMap.CheatPanel();
+            return cheat == null ? null : cheat.transform.Find(__GAME__GameMap.CheatContent);
+        }
+
+        public Button FindTemplateButton(Transform content)
+        {
+            var t = content.Find(__GAME__GameMap.CheatTemplate);
+            if (t != null && t.GetComponent<Button>() != null) return t.GetComponent<Button>();
+            foreach (Transform child in content)                          // any plain button row will do
+                if (child.GetComponent<Button>() != null && child.GetComponent<Toggle>() == null) return child.GetComponent<Button>();
+            return null;
+        }
+
+        public void SetLabel(GameObject entry, string text)
+        {
+            var tmp = entry.GetComponentInChildren<TMPro.TMP_Text>(true);
+            if (tmp != null) { tmp.text = text; return; }
+            var legacy = entry.GetComponentInChildren<Text>(true);
+            if (legacy != null) legacy.text = text;
+        }
+
+        public string Describe() => "Cheat Panel/" + __GAME__GameMap.CheatContent;
+
+        /// TODO S5: close the panel the way a player does (its own close button or toggle), so the game clears any input
+        /// block an open panel holds. Dino Doku switches off the panel's own Toggle (DinoCheatPanelLocator.ClosePanel).
+        /// false = not closed.
+        public bool ClosePanel() => false;
+    }
+}
+#endif

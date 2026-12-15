@@ -1,0 +1,33 @@
+{
+  "schema": "qa-project/1.0",
+  "comment": "The project profile (WP-AUTO step 1, D-066, SIGNATURE_INDEX section 12): one game's settings and where its knowledge lives. Paths are relative to the Unity project root; unity.projectRoot is relative to this folder. This PC's own settings (Unity editor, adb, phones) are in local.json next to it (not committed).",
+  "id": "<Game>",
+  "title": "<Game title>",
+  "automationVersion": "0.2.0",
+  "unity": { "version": "<Unity version>", "projectRoot": "../../.." },
+  "android": { "package": "<android package>" },
+  "builds": {
+    "automation": "Assets/_Automation/<Game>/BuildProfiles/QA-Automation.asset",
+    "baseline": "Assets/_Automation/<Game>/BuildProfiles/QA-Baseline-Dev.asset"
+  },
+  "gameCode": { "frozenAt": "<game commit when automation started>", "qaRoots": [ "Assets/_Automation", "Automation" ], "toolingFiles": [] },
+  "expected": {
+    "master": "Assets/_Automation/<Game>/Configs/Specs",
+    "sheet": "Automation/Docs/SpecSources/<Game>",
+    "catalog": "Assets/_Automation/<Game>/Configs/Catalog/event_catalog.json",
+    "phoneSpecs": [ "tracking_plan", "unlock_flow", "iap_spec", "level_spec", "test_settings" ]
+  },
+  "knowledge": {
+    "knowledgeBase": "Automation/Docs/KNOWLEDGE_BASE.md",
+    "decisions": "Automation/Docs/DECISIONS.md",
+    "findingsSection": "## 14. Findings"
+  },
+  "code": {
+    "adapter": "Assets/_Automation/<Game>/Adapter",
+    "scanBindings": "Assets/_Automation/<Game>/UnitTests/Editor/Scanner",
+    "unitBindings": "Assets/_Automation/<Game>/UnitTests/Editor/DataDriven"
+  },
+  "reports": "Automation/DebugLogs",
+  "names": {},
+  "durations": { "look": 15, "sync": 30, "codechecks": 200, "build": 420, "prove": 60, "sheet": 20, "coverage": 10, "autotest": 150 }
+}

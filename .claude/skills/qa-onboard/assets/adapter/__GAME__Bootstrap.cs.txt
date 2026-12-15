@@ -1,0 +1,127 @@
+#if QA_AUTOMATION
+using System.Collections;
+using System.Linq;
+using UnityEngine;
+#if QA_ATHENA_GAMEOPS
+using QA.Automation.Athena;
+#endif
+
+namespace QA.Automation.__GAME__
+{
+    /// __GAME__'s adapter entry point (qa-onboard stage S5). It compiles into Assembly-CSharp only with QA_AUTOMATION, so a
+    /// normal build holds none of it. It reads the game by compile-time reference only (the generated __GAME__GameMap and
+    /// direct type names), never by member name: shipped builds may be obfuscated.
+    /// Idle footprint (R0.8 check 3; update this line when you add a hook): the analytics recorders and ad-event listeners
+    /// (Athena games), one Cheat Panel button, the console commands and a 1 s polling host. None of them writes game state.
+    /// Needs the game map sections env (firebaseProject) and cheatPanel. Worked example: games\DinoDoku, DinoBootstrap.cs.
+    public static class __GAME__Bootstrap
+    {
+        static readonly __GAME__CheatPanelLocator s_locator = new __GAME__CheatPanelLocator();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void BeforeSceneLoad()
+        {
+            // 1. SELF sees the adapter (SELF says "no adapter" without this line)
+            QASelfCheck.SignalAdapter("__GAME__");
+            QASelfCheck.Register("adapter.type_names", () => $"adapter type is '{typeof(__GAME__Bootstrap).FullName}'");
+            QASelfCheck.Register("hook.cheat_panel_entry", () => QACheatPanelEntry.Injected ? QACheatPanelEntry.Where : null);
+            // TODO S5: one SELF line that reads a save value by compile-time reference (null until the game is up), e.g.
+            // QASelfCheck.Register("adapter.save_level_compile_time", () => Game.SaveManager.Instance == null ? null : "level " + Game.SaveManager.Instance.Level);
+
+            // 2. words and expectations, from the game map
+            foreach (var kv in __GAME__GameMap.Names) QAWords.Names[kv.Key] = kv.Value;
+            QAKnownBugs.Use(__GAME__GameMap.KnownBugs);
+            QAEnvironment.Expected.FirebaseProjectId = __GAME__GameMap.FirebaseProject;   // game map env.firebaseProject
+            QAEnvironment.Expected.Obfuscated = __GAME__GameMap.Obfuscated;               // game map env.obfuscated (null = not checked)
+            // TODO S5: a game without Adjust, or without an IAP receipt service, says so, or CONTRACT-ENV-001 can never pass:
+            // QAEnvironment.Expected.AdjustSandbox = null;
+            // QAEnvironment.Expected.IapReceiptDev = null;
+
+            // 3. the adapter and its probes
+            QAGame.Adapter = __GAME__Adapter.Instance;
+            QAScreens.Provider = () => __GAME__Adapter.Instance.Screens.CurrentScreen() ?? "(no UI on top)";
+            QAConsole.SaveProvider = SaveSummary;
+            QAPanel.StatusProvider = () => "screen " + (__GAME__Adapter.Instance.Screens.CurrentScreen() ?? "(none)");
+            QARunner.RegisterProbeCheck("screens", ScreenProbe);
+            QAValidator.RegisterInstrument("screens", ScreenProbe);
+            // S6, once written: set QAGame.Play, QAGame.Readings and QAUnlockMonitor.Probe here to new objects of your
+            // __GAME__LevelPlay, __GAME__GameReadings and __GAME__UnlockProbe (adapter.md, "Play, readings, unlocks")
+
+            // 4. the environment facts and the event taps
+#if QA_ATHENA_GAMEOPS
+            QASelfCheck.Register("hook.analytics_recorders", () => AthenaAnalyticsTap.Installed ? $"installed at t={QALog.Num(AthenaAnalyticsTap.InstalledAt)}s" : null);
+            QASelfCheck.Register("hook.analytics_selftest", () => AthenaAnalyticsTap.RunSelfTest(QAProbes.Events));
+            QASelfCheck.Register("hook.ad_events", () => AthenaAdEventsSource.Installed ? "subscribed to AthenaApp ad events" : null);
+            QAValidator.PlantEvent = AthenaAnalyticsTap.Plant;
+            // TODO S5: the saved level the ad events carry, by compile-time reference (-1 while the game is not up)
+            AthenaAdEventsSource.LevelProvider = () => -1;
+            AthenaEnvFacts.Install(() => typeof(ObfuscationMarker).Name != nameof(ObfuscationMarker));
+#else
+            // Not an Athena GameOps game (references/kit-gaps.md#other-sdk): read the environment here and put
+            // where each fact came from in Evidence. TODO S5: the Firebase project the build talks to; Adjust and IAP if any.
+            QAEnvironment.Provider = () => new EnvFacts
+            {
+                FirebaseProjectId = null,
+                Obfuscated = typeof(ObfuscationMarker).Name != nameof(ObfuscationMarker),
+            };
+#endif
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void AfterSceneLoad()
+        {
+            var host = new GameObject("QA.Automation.__GAME__.Host") { hideFlags = HideFlags.HideAndDontSave };
+            Object.DontDestroyOnLoad(host);
+            host.AddComponent<__GAME__AdapterHost>();
+            QAConsole.Register();
+        }
+
+        /// Every second: installs each hook once the game object it needs exists, and re-adds the Cheat Panel entry when the
+        /// panel is rebuilt (for example when Home reloads).
+        internal static void Poll()
+        {
+#if QA_ATHENA_GAMEOPS
+            AthenaAnalyticsTap.TryInstall(QAProbes.Events);
+            AthenaAdEventsSource.TryInstall(QAProbes.Ads);
+#endif
+            QACheatPanelEntry.TryInject(s_locator, QAPanel.Open);
+        }
+
+        /// The screen probe must see a known screen before a run that needs the game.
+        static ProbeRecord ScreenProbe()
+        {
+            var screens = __GAME__Adapter.Instance.Screens;
+            var now = screens.CurrentScreen();
+            var ok = now != null && screens.KnownScreens.Contains(now);
+            return new ProbeRecord { name = "screens", selfTest = ok ? "PASS" : "FAIL", detail = screens.Describe() };
+        }
+
+        /// Read-only view of the save for qa.save. Never the raw save blobs, keys or receipts.
+        /// TODO S5: add the values a tester checks first (currencies, boosters, tutorial flags), by compile-time reference.
+        static string SaveSummary()
+        {
+            var level = __GAME__GameMap.State.FirstOrDefault(s => s.Key == "level");
+            return level == null ? null : "Level " + Read(level.Get);
+        }
+
+        static string Read(System.Func<object> get)
+        {
+            try { return get()?.ToString() ?? "null"; }
+            catch (System.Exception e) { return "(" + e.GetType().Name + ": the game is not up yet?)"; }
+        }
+    }
+
+    /// Hidden host for the adapter's polling.
+    public sealed class __GAME__AdapterHost : MonoBehaviour
+    {
+        IEnumerator Start()
+        {
+            var wait = new WaitForSecondsRealtime(1f);
+            while (true) { __GAME__Bootstrap.Poll(); yield return wait; }
+        }
+    }
+
+    /// Nothing uses it: an obfuscator renames it, so its name tells whether this build is obfuscated (CONTRACT-ENV-001).
+    sealed class ObfuscationMarker { }
+}
+#endif

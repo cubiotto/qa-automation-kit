@@ -1,0 +1,43 @@
+#if QA_AUTOMATION
+using System.Collections;
+using UnityEngine;
+
+namespace QA.Automation.__GAME__
+{
+    /// __GAME__'s game adapter (qa-onboard stage S5): the only game-specific object the runner sees.
+    public sealed class __GAME__Adapter : IGameAdapter
+    {
+        public static readonly __GAME__Adapter Instance = new __GAME__Adapter();
+
+        public string GameId => "__GAME__";
+        public IScreenMap Screens { get; } = new __GAME__ScreenMap();
+        public IGameDriver Driver { get; } = new __GAME__GameDriver();
+        public IStateFixtures Fixtures { get; } = new __GAME__Fixtures();
+        public IStateSnapshot State { get; } = new __GAME__StateSnapshot();
+
+        /// Backs out to Home with each screen's "back" action from the game map (taps, the way a player would). Leaving a
+        /// level this way may abandon it, and the game may send its own events for that. ctx may be null.
+        /// TODO S5: a tutorial or a popup that needs more than one tap to leave (Dino Doku steps its tutorial on, see
+        /// DinoDokuAdapter.GoHome).
+        public IEnumerator GoHome(QAContext ctx, float timeoutSec = 20f)
+        {
+            var deadline = Time.realtimeSinceStartup + timeoutSec;
+            while (true)
+            {
+                var screen = Screens.CurrentScreen();
+                if (screen == __GAME__GameMap.Home) yield break;
+                if (Time.realtimeSinceStartup > deadline) throw new QATimeoutException($"Home (stuck on {Screens.Describe()})", timeoutSec);
+                var back = screen == null ? null : __GAME__GameMap.Screen(screen)?.Back;
+                if (back == null) { yield return QAWait.Seconds(0.25f); continue; }   // loading, or a screen that leaves by itself
+
+                QALog.Info("adapter", $"go Home: on {screen}, {back}");
+                var tap = new QAScheduler(Driver.Do(ctx, back, null, InputLevel.LInput));
+                while (tap.Tick()) yield return null;
+                if (tap.Error != null) throw tap.Error;
+                var changeBy = Time.realtimeSinceStartup + 3f;
+                while (Screens.CurrentScreen() == screen && Time.realtimeSinceStartup < changeBy) yield return null;
+            }
+        }
+    }
+}
+#endif

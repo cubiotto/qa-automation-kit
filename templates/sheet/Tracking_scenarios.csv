@@ -1,0 +1,33 @@
+Scenario,Step,Action,Fixture,Expected Event,Param,Expected,Note
+S1-continuous-win,1,level.load N,level_N_first_play,game_start,level_id,=state.level,Tracking Flow: Level N loaded at a1
+,1,,,game_start,ID,uuid,
+,1,,,game_start,attempts,=1,first play of level N
+,2,level.win,,game_over,ID,=event(game_start@1).ID,same ID as the game_start of step 1
+,2,,,game_over,level_id,=event(game_start@1).level_id,
+,2,,,game_over,time_spent,"=elapsed(1,2)~2",t1 = a2 - a1 (seconds; ~2 = tolerance)
+,2,,,game_over,context,=1,win
+,2,,,game_over,level_abandoned,=0,
+,2,,,game_over,attempts,=1,
+S2-unfocus-resume,1,level.load N,level_N_first_play,game_start,attempts,=1,
+,2,app.unfocus,,game_over,ID,=event(game_start@1).ID,out screen / unfocus level N at a3
+,2,,,game_over,time_spent,"=elapsed(1,2)~2",t2 = a3 - a1
+,2,,,game_over,context,=-1,"owner decision 2026-09-28: -1 (the diagram's ""null"" is superseded)"
+,2,,,game_over,level_abandoned,=1,
+,2,,,game_over,attempts,=1,
+,3,app.focus,,game_start,,absent,user back / focus: no restart -> latest content loaded at a4 -> no new game_start
+,4,level.win,,game_over,ID,=event(game_start@1).ID,finish level N at a5
+,4,,,game_over,time_spent,"=elapsed(3,4)~2",t3 = a5 - a4 (counted from the return)
+,4,,,game_over,context,=1,
+,4,,,game_over,level_abandoned,=0,
+,4,,,game_over,attempts,=1,
+S3-unfocus-restart,1,level.load N,level_N_first_play,game_start,attempts,=1,
+,2,app.unfocus,,game_over,level_abandoned,=1,
+,2,,,game_over,context,=-1,owner decision 2026-09-28
+,3,app.focus,,,,,
+,4,level.restart,,game_start,ID,!=event(game_start@1).ID,level N restart at a6 -> new ID
+,4,,,game_start,attempts,=2,
+,5,level.win,,game_over,ID,=event(game_start@4).ID,finish level N at a7
+,5,,,game_over,time_spent,"=elapsed(4,5)~2",t4 = a7 - a6
+,5,,,game_over,context,=1,
+,5,,,game_over,level_abandoned,=0,
+,5,,,game_over,attempts,=2,

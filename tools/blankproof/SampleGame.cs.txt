@@ -1,0 +1,11 @@
+namespace SampleGame
+{
+    // The stand-in game of Test-KitOnBlankProject.ps1: a UI base class like the studio's games, one screen, a Cheat
+    // Panel with a static Instance, one save value and one PlayerPrefs key. It has no prefabs, no tracking calls and
+    // no expected results, so the kit's checks must say what is missing without a crash.
+    public class UIController : UnityEngine.MonoBehaviour { }
+    public class HomeScreen : UIController { public void OnPlay() { } }
+    public class CheatPanel : UnityEngine.MonoBehaviour { public static CheatPanel Instance; }
+    public class SaveManager { public static SaveManager Instance = new SaveManager(); public int Level = 1; }
+    public static class Prefs { public const string TutFirst = "TutFirst"; }
+}

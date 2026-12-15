@@ -1,0 +1,50 @@
+#if QA_AUTOMATION
+using System;
+using System.Collections.Generic;
+
+namespace QA.Automation.UnitTests.DataDriven
+{
+    /// How the unit checks run __GAME__'s own code in Edit Mode (qa-onboard stage S2; filled in S7).
+    /// QA-ONBOARD-STUB: delete this line when every TODO below is bound (Get-OnboardState marks S7 done then).
+    /// Copy to Assets/_Automation/__GAME__/UnitTests/Editor/DataDriven/__GAME__UnitBindings.cs and replace __GAME__.
+    /// Members called while the checks list their rows (triggers, fixtures, actions, unlocks) must answer and never throw:
+    /// an unbound row then shows as "not runnable" with the reason. Members called inside one check (LevelExists,
+    /// LoadLevel, Product) may throw or return an error: that one check fails and says what is not bound.
+    /// The worked example is games\DinoDoku in the kit (DinoDokuUnitBindings.cs, about 400 lines).
+    public sealed class __GAME__UnitBindings : IUnitBindings
+    {
+        public string Game => "__GAME__";
+
+        // TODO S7: a stand-in game for one tracking case: start the game's own managers in Edit Mode without the SDKs and
+        // catch what its analytics manager sends (Dino Doku: class DinoUnitGame). Used only once a trigger is bound below.
+        public IUnitGame NewGame() => throw new NotImplementedException("NewGame is not bound yet (qa-onboard S7)");
+
+        // TODO S7: one trigger per call site that sends the event (the scan's event catalog lists them, File.cs:line)
+        public IReadOnlyList<TrackingTrigger> TrackingTriggers(string eventName) => new TrackingTrigger[0];
+
+        // TODO S7: the calls the game makes for a scenario action ("level.win", "app.unfocus"...), or null
+        public ScenarioActionBinding ScenarioAction(string action) => null;
+        // TODO S7: the level and tutorial state a scenario fixture means (level_N_first_play, fresh_install...), or null
+        public ScenarioFixture Fixture(string fixture) => null;
+
+        // TODO S7: return null for a feature the game's own function can decide alone, then fill Unlock and TutorialShows
+        public string UnlockNotRunnable(string feature, out string testability)
+        {
+            testability = "T-003";
+            return "not bound yet in the unit bindings (qa-onboard S7)";
+        }
+        public List<UnlockUnitFact> Unlock(string feature, IEnumerable<int> levels) => new List<UnlockUnitFact>();
+        public bool? TutorialShows(string tutorial, int level, bool doneBefore) => null;
+
+        // TODO S7: the game's own level loader and its "does level N exist" answer
+        public LevelGrid LoadLevel(int id) => new LevelGrid { Id = id, Error = "LoadLevel is not bound yet (qa-onboard S7)", How = "stub" };
+        public bool LevelExists(int id) => throw new NotImplementedException("LevelExists is not bound yet (qa-onboard S7)");
+
+        // TODO S7: one product from the game's own IAP catalog
+        public CatalogProduct Product(string productId) => new CatalogProduct { Id = productId, Found = false, How = "Product is not bound yet (qa-onboard S7)" };
+
+        // Proven bugs: after S3, read the generated map as the scan bindings do (QA.Automation.__GAME__.__GAME__GameMap.KnownBugs)
+        public string KnownIssue(string expectationId) => null;
+    }
+}
+#endif

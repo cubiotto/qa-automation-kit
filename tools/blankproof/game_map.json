@@ -1,0 +1,18 @@
+{
+  "schema": "qa-game-map/1.0",
+  "comment": "Test-KitOnBlankProject.ps1: the qa-onboard template filled for the three-class sample game",
+  "game": "Sample",
+  "gameCode": "0000000",
+  "uiController": "SampleGame.UIController",
+  "home": "screen.home",
+  "env": { "firebaseProject": "sample-dev", "status": "draft", "from": "proof" },
+  "screens": [ { "id": "screen.home", "type": "SampleGame.HomeScreen", "status": "draft", "from": "SampleGame.cs:7" } ],
+  "actions": [ { "id": "home.play", "screen": "screen.home", "path": "Play", "method": "OnPlay", "status": "draft", "from": "SampleGame.cs:7" } ],
+  "state": [ { "key": "level", "path": "SampleGame.SaveManager.Instance.Level", "type": "int", "status": "draft", "from": "SampleGame.cs:9" } ],
+  "prefs": [ { "key": "tut.first", "constant": "SampleGame.Prefs.TutFirst", "value": "TutFirst", "type": "int", "status": "draft", "from": "SampleGame.cs:10" } ],
+  "unlocks": [],
+  "cheatPanel": { "type": "SampleGame.CheatPanel", "content": "Content", "template": "Button", "close": "none", "status": "draft", "from": "SampleGame.cs:8" },
+  "names": { "state.level": "level" },
+  "hooks": [],
+  "knownBugs": []
+}

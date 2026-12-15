@@ -1,0 +1,19 @@
+#if QA_AUTOMATION
+using System.IO;
+using QA.Automation.UnitTests.Scanner;
+using UnityEngine;
+
+// Test-KitOnBlankProject.ps1, run 2: writes the sample's generated game map code. The code checks rewrite it only when
+// every map entry resolves, and the sample has no prefabs, so the proof writes it directly.
+public static class BlankProofGen
+{
+    public static void Run()
+    {
+        var root = Directory.GetParent(Application.dataPath).FullName;
+        var map = GameMap.Load(Path.Combine(root, "Automation/Projects/Sample/game_map.json"));
+        Debug.Log("[BlankProof] map loaded: " + (map != null) + ", screens " + (map?.screens?.Count ?? 0));
+        var changed = GameMapCodegen.Write(root, map, out var path);
+        Debug.Log("[BlankProof] wrote " + path + " changed=" + changed);
+    }
+}
+#endif

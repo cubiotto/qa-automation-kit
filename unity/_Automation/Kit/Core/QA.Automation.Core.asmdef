@@ -1,0 +1,19 @@
+{
+    "name": "QA.Automation.Core",
+    "rootNamespace": "QA.Automation",
+    "references": [
+        "UnityEngine.UI",
+        "IngameDebugConsole.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "QA_AUTOMATION"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

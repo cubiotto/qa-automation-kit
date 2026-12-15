@@ -1,0 +1,37 @@
+{
+  "schema": "qa-game-map/1.0",
+  "comment": "__GAME__'s game map (qa-onboard S3). Start from the code checks' scan/game_map_draft.json when it exists; this skeleton is for before that. Every entry says where it came from (from: File.cs:line, a prefab path or a run) and whether a run on the device proved it (status: draft or proven). Replace each TODO with a fact from the frozen game code. roles, ads, save and cheatPanel are optional sections, but S5 needs env and cheatPanel. Format: the skill's references/game-map.md; full example: games/DinoDoku in the kit.",
+  "game": "__GAME__",
+  "gameCode": "TODO-frozen-commit",
+  "uiController": "",
+  "home": "screen.home",
+  "env": {
+    "firebaseProject": "TODO-the-test-builds-firebase-project-id",
+    "status": "draft",
+    "from": "TODO: the project_id in the test build's google-services.json (Get-GameFacts prints it)"
+  },
+  "screens": [
+    { "id": "screen.home", "type": "TODO.Namespace.HomeScreenType", "status": "draft", "from": "TODO File.cs:line" }
+  ],
+  "actions": [
+    { "id": "home.play", "screen": "screen.home", "path": "TODO/Path/To/PlayButton", "method": "TODO_PublicMethodTheButtonCalls", "status": "draft", "from": "TODO prefab path and File.cs:line" }
+  ],
+  "state": [
+    { "key": "level", "path": "TODO.Namespace.SaveManager.Instance.Level", "type": "int", "status": "draft", "from": "TODO File.cs:line" }
+  ],
+  "prefs": [],
+  "unlocks": [],
+  "cheatPanel": {
+    "type": "TODO.Namespace.CheatPanelType",
+    "content": "TODO/Path/To/LayoutGroup",
+    "template": "TODO-a-plain-button-row",
+    "close": "TODO: how a player closes the panel",
+    "status": "draft",
+    "from": "TODO File.cs:line and the panel prefab"
+  },
+  "names": {
+    "state.level": "level"
+  },
+  "hooks": [],
+  "knownBugs": []
+}
